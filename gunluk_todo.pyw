@@ -535,7 +535,6 @@ class MainWindow(QMainWindow):
         QApplication.instance().setStyleSheet(QSS.substitute(pal))
         self.palette_now = pal
         style_title_bar(self, pal)
-        QApplication.instance().setWindowIcon(make_icon(pal))
         if self.store.get_setting("theme") != name:
             self.store.set_setting("theme", name)
 
@@ -746,9 +745,54 @@ def main():
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Gunluk.Todo")
     except Exception:
         pass
+    from PySide6.QtNetwork import QLocalServer, QLocalSocket
+
+    # Zaten açıksa yeni pencere açma; açık olanı öne getir.
+    key = "gunluk-todo-single-instance"
+    probe = QLocalSocket()
+    probe.connectToServer(key)
+    if probe.waitForConnected(300):
+        probe.write(b"show")
+        probe.flush()
+        probe.waitForBytesWritten(300)
+        probe.disconnectFromServer()
+        return
+
+    ico = Path(__file__).resolve().parent / "gunluk.ico"
+    if ico.exists():
+        from PySide6.QtGui import QIcon
+        app.setWindowIcon(QIcon(str(ico)))
+    else:
+        app.setWindowIcon(make_icon(THEMES["Gece Moru"]))
+
     win = MainWindow(Store())
+    server = QLocalServer()
+    QLocalServer.removeServer(key)  # önceki çökmeden kalan kaydı temizle
+    server.listen(key)
+    server.newConnection.connect(lambda: (server.nextPendingConnection(), bring_to_front(win)))
+
     win.show()
+    bring_to_front(win)
     sys.exit(app.exec())
+
+
+def bring_to_front(win: QWidget) -> None:
+    if win.isMinimized():
+        win.showNormal()
+    win.show()
+    win.raise_()
+    win.activateWindow()
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            hwnd = int(win.winId())
+            user32 = ctypes.windll.user32
+            # Windows odak kilidini aşmak için kısa süreli "en üstte" hilesi
+            user32.SetWindowPos(hwnd, -1, 0, 0, 0, 0, 0x0003)   # HWND_TOPMOST
+            user32.SetWindowPos(hwnd, -2, 0, 0, 0, 0, 0x0003)   # HWND_NOTOPMOST
+            user32.SetForegroundWindow(hwnd)
+        except Exception:
+            pass
 
 
 def make_icon(pal: dict):
