@@ -1,4 +1,4 @@
-"""Günlük — masaüstü yapılacaklar listesi.
+"""Günlük Plan — masaüstü yapılacaklar listesi.
 
 Çalıştırma:  pythonw gunluk_todo.pyw
 Veriler:     %APPDATA%\\GunlukTodo\\data.json
@@ -6,12 +6,30 @@ Kısayollar:  Ctrl+← / Ctrl+→ gün değiştir, Ctrl+T bugüne dön, Ctrl+N y
 """
 from __future__ import annotations
 
+import os
 import sys
+import traceback
 from datetime import date, timedelta
 from pathlib import Path
 from string import Template
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+# pythonw konsol göstermez; hatalar sessizce kaybolmasın diye dosyaya yaz.
+LOG_PATH = Path(os.environ.get("APPDATA") or Path.home()) / "GunlukTodo" / "error.log"
+
+
+def _log_exception(exc_type, exc, tb):
+    try:
+        LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        with LOG_PATH.open("a", encoding="utf-8") as f:
+            f.write(f"--- {date.today()} ---\n")
+            f.write("".join(traceback.format_exception(exc_type, exc, tb)))
+    except Exception:
+        pass
+
+
+sys.excepthook = _log_exception
 
 from PySide6.QtCore import QDate, QLocale, QPoint, Qt, QTimer
 from PySide6.QtGui import QAction, QFont, QKeySequence, QShortcut, QTextCharFormat, QColor
@@ -271,7 +289,7 @@ class DaysDialog(QDialog):
 
     def _accept(self):
         if not self.selected():
-            QMessageBox.information(self, "Günlük", "En az bir gün seçmelisin.")
+            QMessageBox.information(self, "Günlük Plan", "En az bir gün seçmelisin.")
             return
         self.accept()
 
@@ -389,7 +407,7 @@ class MainWindow(QMainWindow):
         self.store = store
         self.day = date.today()
         self._today_seen = date.today()
-        self.setWindowTitle("Günlük")
+        self.setWindowTitle("Günlük Plan")
         self.setMinimumSize(400, 560)
 
         root = QWidget()
@@ -401,7 +419,7 @@ class MainWindow(QMainWindow):
 
         # ---- üst bar
         top = QHBoxLayout()
-        app_name = QLabel("GÜNLÜK")
+        app_name = QLabel("GÜNLÜK PLAN")
         app_name.setObjectName("appName")
         top.addWidget(app_name)
         top.addStretch()
@@ -739,7 +757,7 @@ class MainWindow(QMainWindow):
 
 def main():
     app = QApplication(sys.argv)
-    app.setApplicationName("Günlük")
+    app.setApplicationName("Günlük Plan")
     try:  # görev çubuğunda kendi simgesi olsun
         import ctypes
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Gunluk.Todo")

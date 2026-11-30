@@ -3,3 +3,5 @@ __pycache__/
 .pytest_cache/
 data.json
 tools/icon_preview.png
+.venv/
+diag_out.txt
