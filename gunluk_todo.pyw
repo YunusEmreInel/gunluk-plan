@@ -325,7 +325,10 @@ class TaskRow(QFrame):
         text_col = QVBoxLayout()
         text_col.setSpacing(1)
         self.stack = QStackedWidget()
-        self.title = QLabel(task.title)
+        self.title = QLabel()
+        # Görev metni HTML olarak yorumlanmasın (ör. <img src=...> yazılırsa düz metin kalsın)
+        self.title.setTextFormat(Qt.PlainText)
+        self.title.setText(task.title)
         self.title.setObjectName("taskTitle")
         self.title.setWordWrap(True)
         self.title.setProperty("done", task.done)
@@ -785,9 +788,19 @@ def main():
 
     win = MainWindow(Store())
     server = QLocalServer()
+    # Sadece bu Windows kullanıcısı bağlanabilsin; gelen veri hiç okunmaz, yalnızca pencere öne gelir.
+    server.setSocketOptions(QLocalServer.UserAccessOption)
     QLocalServer.removeServer(key)  # önceki çökmeden kalan kaydı temizle
     server.listen(key)
-    server.newConnection.connect(lambda: (server.nextPendingConnection(), bring_to_front(win)))
+
+    def on_connection():
+        conn = server.nextPendingConnection()
+        if conn:
+            conn.disconnectFromServer()
+            conn.deleteLater()
+        bring_to_front(win)
+
+    server.newConnection.connect(on_connection)
 
     win.show()
     bring_to_front(win)
