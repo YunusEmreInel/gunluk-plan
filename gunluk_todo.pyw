@@ -75,7 +75,7 @@ QToolTip { background: $surface2; color: $text; border: 1px solid $border; paddi
   border: 1px solid $border; border-radius: 20px;
 }
 #appName { color: $muted; font-size: 12px; font-weight: 700; letter-spacing: 2px; }
-#dayName { font-size: 30px; font-weight: 700; }
+#dayName { font-size: 26px; font-weight: 700; }
 #dateText { color: $muted; font-size: 14px; }
 #relTag { background: $accent; color: $on_accent; border-radius: 10px; padding: 3px 12px;
           font-size: 12px; font-weight: 700; }
@@ -111,25 +111,26 @@ QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::su
 #empty { color: $muted; font-size: 14px; padding: 30px; }
 #celebrate { color: $accent; font-size: 14px; font-weight: 600; padding: 8px; }
 
-#row { background: $surface; border: 1px solid $border; border-radius: 14px; }
+#row { background: $surface; border: 1px solid $border; border-radius: 11px; }
 #row:hover { border-color: $accent; }
-#row[pinned="true"] { border-left: 4px solid $accent2; }
+#row[pinned="true"] { border-left: 3px solid $accent2; }
 #row[done="true"] { background: transparent; }
-#taskTitle { font-size: 15px; }
+#taskTitle { font-size: 13px; }
 #taskTitle[done="true"] { color: $muted; }
-#taskSub { color: $accent2; font-size: 11px; font-weight: 600; }
+#taskSub { color: $accent2; font-size: 10px; font-weight: 600; }
+#rowEditor { padding: 2px 6px; font-size: 13px; border-radius: 6px; }
 
 QPushButton#check {
-  border: 2px solid $muted; border-radius: 13px; background: transparent;
-  min-width: 22px; max-width: 22px; min-height: 22px; max-height: 22px;
-  color: $on_accent; font-weight: 900; font-size: 13px; padding: 0;
+  border: 2px solid $muted; border-radius: 10px; background: transparent;
+  min-width: 16px; max-width: 16px; min-height: 16px; max-height: 16px;
+  color: $on_accent; font-weight: 900; font-size: 10px; padding: 0;
 }
 QPushButton#check:hover { border-color: $accent; }
 QPushButton#check:checked { background: $accent; border-color: $accent; }
 
 QPushButton#icon {
   background: transparent; border: none; border-radius: 8px; color: $muted;
-  min-width: 30px; max-width: 30px; min-height: 30px; max-height: 30px; font-size: 14px;
+  min-width: 24px; max-width: 24px; min-height: 24px; max-height: 24px; font-size: 11px;
 }
 QPushButton#icon:hover { background: $surface2; color: $text; }
 QPushButton#icon[active="true"] { color: $accent2; }
@@ -138,17 +139,17 @@ QPushButton#icon[danger="true"]:hover { color: $danger; }
 QLineEdit { background: $surface; border: 1px solid $border; border-radius: 10px;
             padding: 6px 10px; selection-background-color: $accent; selection-color: $on_accent; }
 QLineEdit:focus { border-color: $accent; }
-QLineEdit#input { border-radius: 14px; padding: 12px 14px; font-size: 15px; }
+QLineEdit#input { border-radius: 12px; padding: 9px 12px; font-size: 14px; }
 
 QPushButton#add {
   background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 $accent, stop:1 $accent2);
   color: $on_accent; border: none; border-radius: 14px;
-  min-width: 48px; min-height: 48px; font-size: 24px; font-weight: 700;
+  min-width: 42px; min-height: 42px; font-size: 22px; font-weight: 700;
 }
 QPushButton#add:hover { border: 2px solid $text; }
 QPushButton#pinToggle {
   background: $surface; border: 1px solid $border; border-radius: 14px;
-  min-width: 48px; min-height: 48px; font-size: 18px; color: $muted;
+  min-width: 42px; min-height: 42px; font-size: 16px; color: $muted;
 }
 QPushButton#pinToggle:hover { border-color: $accent2; }
 QPushButton#pinToggle:checked { background: $accent2; border-color: $accent2; color: $on_accent; }
@@ -310,8 +311,8 @@ class TaskRow(QFrame):
         self.customContextMenuRequested.connect(self._context_menu)
 
         lay = QHBoxLayout(self)
-        lay.setContentsMargins(14, 10, 8, 10)
-        lay.setSpacing(12)
+        lay.setContentsMargins(12, 6, 6, 6)
+        lay.setSpacing(10)
 
         self.check = QPushButton("✓" if task.done else "")
         self.check.setObjectName("check")
@@ -323,8 +324,7 @@ class TaskRow(QFrame):
         lay.addWidget(self.check, 0, Qt.AlignVCenter)
 
         text_col = QVBoxLayout()
-        text_col.setSpacing(1)
-        self.stack = QStackedWidget()
+        text_col.setSpacing(0)
         self.title = QLabel()
         # Görev metni HTML olarak yorumlanmasın (ör. <img src=...> yazılırsa düz metin kalsın)
         self.title.setTextFormat(Qt.PlainText)
@@ -338,13 +338,14 @@ class TaskRow(QFrame):
             f.setStrikeOut(True)
             self.title.setFont(f)
         self.editor = QLineEdit(task.title)
+        self.editor.setObjectName("rowEditor")
         self.editor.returnPressed.connect(self._commit_edit)
         self.editor.editingFinished.connect(self._commit_edit)
-        self.stack.addWidget(self.title)
-        self.stack.addWidget(self.editor)
-        self.stack.setSizePolicy(self.title.sizePolicy())
-        text_col.addWidget(self.stack)
-        if task.pinned:
+        self.editor.hide()  # gizli düzenleyici satır yüksekliğini büyütmesin
+        text_col.addWidget(self.title)
+        text_col.addWidget(self.editor)
+        # "Her gün" zaten RUTİNLER başlığından belli; sadece özel günlerde etiket göster
+        if task.pinned and sorted(task.days) != ALL_DAYS:
             sub = QLabel("📌 " + days_label(task.days))
             sub.setObjectName("taskSub")
             text_col.addWidget(sub)
@@ -374,7 +375,8 @@ class TaskRow(QFrame):
     def start_edit(self):
         self._editing = True
         self.editor.setText(self.task.title)
-        self.stack.setCurrentWidget(self.editor)
+        self.title.hide()
+        self.editor.show()
         self.editor.setFocus()
         self.editor.selectAll()
 
@@ -386,7 +388,8 @@ class TaskRow(QFrame):
         if text and text != self.task.title:
             self.win.rename(self.task.id, text)
         else:
-            self.stack.setCurrentWidget(self.title)
+            self.editor.hide()
+            self.title.show()
 
     def _context_menu(self, pos):
         m = QMenu(self)
@@ -411,7 +414,7 @@ class MainWindow(QMainWindow):
         self.day = date.today()
         self._today_seen = date.today()
         self.setWindowTitle("Günlük Plan")
-        self.setMinimumSize(400, 560)
+        self.setMinimumSize(380, 480)
 
         root = QWidget()
         root.setObjectName("root")
@@ -438,7 +441,7 @@ class MainWindow(QMainWindow):
         header = QFrame()
         header.setObjectName("header")
         h = QVBoxLayout(header)
-        h.setContentsMargins(20, 18, 20, 18)
+        h.setContentsMargins(18, 14, 18, 14)
         h.setSpacing(10)
 
         line1 = QHBoxLayout()
@@ -498,7 +501,7 @@ class MainWindow(QMainWindow):
         host.setObjectName("listHost")
         self.list_lay = QVBoxLayout(host)
         self.list_lay.setContentsMargins(0, 0, 4, 0)
-        self.list_lay.setSpacing(8)
+        self.list_lay.setSpacing(5)
         self.scroll.setWidget(host)
         outer.addWidget(self.scroll, 1)
 
@@ -543,12 +546,31 @@ class MainWindow(QMainWindow):
         theme = store.get_setting("theme", "Gece Moru")
         self.theme_box.setCurrentText(theme if theme in THEMES else "Gece Moru")
         self.apply_theme(self.theme_box.currentText())
-        geo = store.get_setting("geometry")
-        if geo:
-            self.resize(geo[0], geo[1])
-        else:
-            self.resize(480, 760)
+        self._restore_geometry(store.get_setting("geometry"))
         self.refresh()
+
+    def _restore_geometry(self, geo):
+        """Pencereyi ekrana sığdır: görev çubuğunun altına ya da ekran dışına taşmasın."""
+        from PySide6.QtCore import QRect
+        saved = isinstance(geo, list) and len(geo) == 4 and all(isinstance(v, int) for v in geo)
+        screen = (QApplication.screenAt(QPoint(geo[0] + 40, geo[1] + 20)) if saved else None) \
+            or QApplication.primaryScreen()
+        avail = screen.availableGeometry()  # görev çubuğu hariç alan
+        title_h, margin = 40, 12             # başlık çubuğu payı + kenar boşluğu
+        max_h = avail.height() - title_h - 2 * margin
+        max_w = avail.width() - 2 * margin
+        w = min(geo[2] if saved else 460, max_w)
+        h = min(geo[3] if saved else 680, max_h)
+        w, h = max(w, min(self.minimumWidth(), max_w)), max(h, min(self.minimumHeight(), max_h))
+        if saved:
+            x, y = geo[0], geo[1]
+        else:  # ortala
+            x = avail.x() + (avail.width() - w) // 2
+            y = avail.y() + title_h + (avail.height() - title_h - h) // 2
+        # (x, y) iç alanın sol üstü; pencerenin tamamı görünür alanda kalsın
+        x = max(avail.left() + margin, min(x, avail.right() - margin - w))
+        y = max(avail.top() + title_h + margin, min(y, avail.bottom() - margin - h))
+        self.setGeometry(QRect(x, y, w, h))
 
     # ---------------------------------------------------------------- tema
     def apply_theme(self, name: str):
@@ -754,7 +776,8 @@ class MainWindow(QMainWindow):
             self.refresh()
 
     def closeEvent(self, e):
-        self.store.set_setting("geometry", [self.width(), self.height()])
+        g = self.geometry()  # iç alan (başlık çubuğu hariç)
+        self.store.set_setting("geometry", [g.x(), g.y(), g.width(), g.height()])
         super().closeEvent(e)
 
 
